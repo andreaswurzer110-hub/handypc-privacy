@@ -1,0 +1,198 @@
+name: phone-connect-aw # Im Snap Store zu registrieren (snapcraft.io/register-snap).
+adopt-info: phone-connect # Version wird im Part aus pubspec.yaml gesetzt.
+# Store-Text. Geht bei jedem `snapcraft upload` mit in den Store; Änderungen im
+# Dashboard hier nachziehen. Alle Platzhalter „TODO-…“ vor dem ersten Upload ersetzen –
+# scripts/snap_bauen.sh bricht ab, solange noch eines drinsteht.
+title: Phone-Connect AW
+summary: "Android-Handy und PC verbinden: Zwischenablage, SMS-Codes und Dateien"
+description: |
+  Phone-Connect AW verbindet dein Android-Handy mit deinem Linux-PC – direkt,
+  verschlüsselt und ohne Umweg über einen Server im Internet.
+
+  Das kann Phone-Connect AW:
+  - Gemeinsame Zwischenablage: am Handy kopieren, am PC einfügen – und umgekehrt
+  - Eingehende SMS am PC lesen; Bestätigungscodes liegen sofort in der
+    Zwischenablage
+  - Dateien in beide Richtungen schicken
+  - Mehrere PCs und Handys gleichzeitig verbinden
+  - Läuft unauffällig im Hintergrund und startet auf Wunsch mit der Anmeldung
+
+  Privat und sicher
+  Alle Inhalte gehen nur direkt zwischen deinem Handy und deinen eigenen,
+  gekoppelten PCs – im selben WLAN oder im Hotspot des Handys. Die Verbindung
+  ist Ende-zu-Ende verschlüsselt (P-256-Schlüsselaustausch, AES-256-GCM). Beim
+  ersten Verbinden vergleichst du auf beiden Geräten einen sechsstelligen Code.
+  Keine Werbung, kein Tracking, kein Konto, kein Server des Anbieters.
+
+  So geht's
+  1. Phone-Connect AW auf dem Handy aus Google Play installieren:
+     https://play.google.com/store/apps/details?id=TODO-PAKETNAME
+  2. Dieses Programm auf dem PC starten.
+  3. Handy und PC koppeln, den Code vergleichen – fertig.
+
+  Das PC-Programm ist kostenlos. Die Android-App kannst du 40 Tage lang testen,
+  danach schaltet ein einmaliger Kauf in Google Play die Verbindung frei.
+
+  Auch erhältlich für Windows: TODO-WINDOWS-LINK
+
+  Datenschutz: https://andreaswurzer110-hub.github.io/handypc-privacy/
+
+  Entwickelt von Andreas Wurzer mit Claude Code. Code und Texte sind teilweise
+  KI-generiert und vom Entwickler geprüft.
+website: https://andreaswurzer110-hub.github.io/handypc-privacy/
+contact: andi-w-apps@tuta.com
+
+# Wie notizblock-aw: core22 + gnome-Extension (gnome-42-2204). Das Rezept dort
+# läuft seit Monaten; core24 (gnome-46-2404, neueres fontconfig) erst, wenn es
+# einen Grund gibt (siehe notizblock snap/README.md „Start-Performance“).
+base: core22
+confinement: strict
+grade: stable
+# lzo statt xz: schnellerer Kaltstart (in notizblock gemessen, ~0,3 s auf einem
+# schnellen Prozessor, auf dem Notebook mehr). Zählt hier doppelt, weil das
+# Programm per Autostart bei jeder Anmeldung startet. Kostet ein paar MB Download.
+compression: lzo
+
+apps:
+  phone-connect-aw: # App-Name = Snap-Name → Start per `phone-connect-aw`.
+    # Name der gebauten Flutter-Binärdatei = BINARY_NAME in linux/CMakeLists.txt.
+    command: TODO-BINARY_NAME
+    extensions: [gnome] # GTK3, Wayland/X11, Benachrichtigungen, Tray (desktop-legacy), Portale.
+    # Autostart: snapd startet bei der Anmeldung die zur Laufzeit nach
+    # $SNAP_USER_DATA/.config/autostart/phone-connect-aw.desktop geschriebene
+    # Datei (sandbox-sicher; lib/services/linux_snap.dart schreibt/löscht sie).
+    # Muss exakt diesem Dateinamen entsprechen.
+    autostart: phone-connect-aw.desktop
+    environment:
+      # Tray-Bibliotheken aus dem Part `appindicator` (liegen unter $SNAP/usr/lib).
+      # desktop-launch der gnome-Extension hängt nur die Laufzeit-Bibliotheken
+      # (gnome-platform) an LD_LIBRARY_PATH an, NICHT $SNAP/usr/lib – im
+      # Quellcode von snapcraft-desktop-integration geprüft (common/desktop-exports).
+      # Ohne diese Zeile fände das Tray-Plugin libayatana-appindicator3 nicht.
+      # Gebaut wird nur amd64. Ohne Tray-Part: Zeile löschen.
+      LD_LIBRARY_PATH: $SNAP/usr/lib/x86_64-linux-gnu
+      # Erst einkommentieren, wenn ein Test zeigt, dass die Zwischenablage unter
+      # Wayland nur über XWayland im Hintergrund funktioniert (docs/linux-portierung.md,
+      # Abschnitt Zwischenablage). notizblock erzwingt x11 im Runner selbst.
+      # GDK_BACKEND: x11
+    plugs:
+      # Beide verbinden sich automatisch.
+      - network # Verbindung zu den Handys (WLAN / Hotspot)
+      - network-bind # eigener Server-Port + Suche nach Geräten im Netz
+      # Verbindet sich auf normalen Linux-Desktops automatisch. Freigegebener
+      # Ordner + empfangene Dateien (z. B. ~/Downloads). Versteckte Ordner
+      # (~/.irgendwas) sind trotzdem NICHT erreichbar.
+      - home
+      # --- Optional, verbinden sich NICHT automatisch -------------------------
+      # Nutzer müssten `sudo snap connect phone-connect-aw:<plug>` eingeben, bis
+      # der Store Auto-Connect gewährt (Antrag im Forum, siehe snap/README.md).
+      # Erst einkommentieren, wenn die Funktion unter Linux wirklich gebaut ist.
+      # - bluez # Bluetooth als Rückfall (BlueZ über D-Bus)
+      # - avahi-observe # nur falls die Gerätesuche über mDNS/Avahi läuft
+      # - removable-media # Dateien von/auf USB-Sticks
+
+parts:
+  phone-connect:
+    source: .
+    # BEWUSST `plugin: nil` statt `plugin: flutter` – exakt wie notizblock-aw
+    # (dort seit 1.31.8.0, Begründung ausführlich im Rezept): Das flutter-Plugin
+    # klont immer den Kopf von `stable` und lässt sich nicht auf eine Version
+    # festlegen. Ein neues Flutter-Release kann den Snap dann ohne eigene
+    # Änderung zerlegen (notizblock am 20.08.2026: Flutter 3.47.1 vs. intl).
+    # Darum das offizielle SDK-Tarball in FLUTTER_VERSION laden und die Schritte
+    # des Plugins selbst ausführen.
+    #
+    # BEI FLUTTER-UPDATE: FLUTTER_VERSION auf die lokal genutzte Version ziehen
+    # (`flutter --version`), sonst weichen Snap und Arbeitsplatz voneinander ab.
+    plugin: nil
+    build-packages:
+      # Dieselben Pakete, die das flutter-Plugin mitbringen würde ...
+      - clang
+      - cmake
+      - curl
+      - git
+      - ninja-build
+      - unzip
+      # ... plus xz-utils für das .tar.xz des SDK ...
+      - xz-utils
+      # ... plus pkg-config als Sicherheitsnetz (notizblock 16.09.2026: CMake
+      # fand das pkg-config des gnome-SDK einmal nicht).
+      - pkg-config
+      # Tray-Symbol: tray_manager/system_tray bauen unter Linux gegen
+      # libayatana-appindicator3. Ohne Tray-Paket diese Zeile + den Part
+      # `appindicator` unten löschen.
+      - libayatana-appindicator3-dev
+    build-environment:
+      - FLUTTER_VERSION: 'TODO-FLUTTER_VERSION' # z. B. '3.44.4' – wie `flutter --version` lokal
+    override-build: |
+      set -eu
+
+      # Flutter-SDK in FESTER Version bereitstellen – je Version ein eigener
+      # Ordner, fertig entpackt erst mit der Marke .komplett. Liegt im $HOME der
+      # Bauumgebung: Beim lokalen Bau in WSL bleibt der LXD-Container erhalten,
+      # das SDK (~1,1 GB) wird dann nur beim ersten Bau bzw. nach einem
+      # Versionswechsel geladen.
+      SDK_CACHE="${HOME:-/root}/.cache/flutter-sdk"
+      FLUTTER_DIR="$SDK_CACHE/$FLUTTER_VERSION"
+      if [ ! -f "$FLUTTER_DIR/.komplett" ]; then
+        rm -rf "$FLUTTER_DIR" "$SDK_CACHE/flutter"
+        mkdir -p "$SDK_CACHE"
+        curl -fsSL -o "$SDK_CACHE/flutter.tar.xz" \
+          "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+        tar -xJf "$SDK_CACHE/flutter.tar.xz" -C "$SDK_CACHE"
+        mv "$SDK_CACHE/flutter" "$FLUTTER_DIR"
+        rm -f "$SDK_CACHE/flutter.tar.xz"
+        touch "$FLUTTER_DIR/.komplett"
+      fi
+      export PATH="$FLUTTER_DIR/bin:$PATH"
+      # Snapcraft baut als root, dem das entpackte SDK sonst „dubious ownership“
+      # meldet und Flutter die Versionserkennung verweigert.
+      git config --global --add safe.directory "$FLUTTER_DIR"
+      # Steht so im Build-Log: hier lässt sich nachlesen, womit gebaut wurde.
+      flutter --version
+      command -v pkg-config || echo "pkg-config NICHT im PATH"
+      pkg-config --modversion gtk+-3.0 || echo "gtk+-3.0 per pkg-config NICHT gefunden"
+      pkg-config --modversion ayatana-appindicator3-0.1 || echo "ayatana-appindicator3 per pkg-config NICHT gefunden"
+
+      flutter precache --linux
+      flutter pub get
+      flutter build linux --release --target lib/main.dart
+      cp -r build/linux/*/release/bundle/* "$CRAFT_PART_INSTALL/"
+
+      # Snap-Version = die 4-teilige msix_version aus pubspec (z. B. 1.3.0.0),
+      # damit der Store die volle Nummer inkl. Revision zeigt – wie bei
+      # notizblock. Gibt es keine msix_version, die Zeile auf `version:` umstellen:
+      #   craftctl set version="$(sed -n 's/^version:[[:space:]]*\([0-9.]*\).*/\1/p' pubspec.yaml)"
+      craftctl set version="$(sed -n 's/^[[:space:]]*msix_version:[[:space:]]*\([0-9.]*\).*/\1/p' pubspec.yaml)"
+
+  # Laufzeit-Bibliotheken fürs Tray-Symbol (AppIndicator/StatusNotifierItem).
+  # Ubuntu und Zorin zeigen solche Symbole von Haus aus (AppIndicator-Erweiterung);
+  # die Erlaubnis dafür bringt `desktop-legacy` aus der gnome-Extension mit.
+  #
+  # WICHTIG – wie beim zenity-Part in pdf-zu-bild: NUR die Bibliotheken stagen,
+  # NICHT alles, was stage-packages an Abhängigkeiten mitzieht. Sonst kommen
+  # Mesa/EGL/GTK mit, überlagern die Grafikbibliotheken der gnome-Extension und
+  # die App startet gar nicht („libEGL fatal: did not find extension DRI_Mesa“).
+  appindicator:
+    plugin: nil
+    stage-packages:
+      - libayatana-appindicator3-1
+    stage:
+      - usr/lib/*/libayatana-appindicator3.so.*
+      - usr/lib/*/libayatana-indicator3.so.*
+      - usr/lib/*/libayatana-ido3-0.4.so.*
+      - usr/lib/*/libdbusmenu-glib.so.*
+      - usr/lib/*/libdbusmenu-gtk3.so.*
+
+  # Ordner-/Dateiauswahl (freigegebener Ordner am PC): Nutzt das Programm
+  # file_picker, öffnet es den Dialog unter Linux über `zenity` – im Snap nicht
+  # sichtbar. Dann diesen Part aus pdf-zu-bild übernehmen (dort erklärt, warum
+  # NUR die Binärdatei gestaged wird). file_selector braucht ihn NICHT (GTK-Dialog
+  # bzw. Portal).
+  # zenity:
+  #   plugin: nil
+  #   stage-packages:
+  #     - zenity
+  #   stage:
+  #     - usr/bin/zenity
+  #     - usr/share/zenity

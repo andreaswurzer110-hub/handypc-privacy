@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Phone-Connect AW
+GenericName=Handy-Verbindung
+GenericName[en]=Phone connection
+Comment=Android-Handy mit dem PC verbinden: Zwischenablage, SMS-Codes und Dateien
+Comment[en]=Connect your Android phone: clipboard, SMS codes and files
+Exec=phone-connect-aw
+Icon=${SNAP}/meta/gui/phone-connect-aw.png
+Terminal=false
+Categories=Utility;TelephonyTools;
+Keywords=Handy;Phone;Android;SMS;Zwischenablage;Clipboard;Dateien;Files;Sync;
+StartupNotify=true
+# = APPLICATION_ID in linux/CMakeLists.txt (Taskleisten-Gruppierung, wie notizblock)
+StartupWMClass=TODO-APPLICATION_ID
